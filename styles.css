@@ -244,6 +244,16 @@ input:focus-visible, select:focus-visible, button:focus-visible {
   background: var(--badge-bg);
 }
 
+.btn-mail {
+  text-decoration: none;
+  border-style: dashed;
+}
+
+.site-footer a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .prompt-preview-wrap {
   border: 1px solid var(--border);
   border-radius: 12px;

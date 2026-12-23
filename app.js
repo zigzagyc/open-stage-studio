@@ -1,4 +1,5 @@
 (() => {
+  const AUTHOR_EMAIL = "zigzagyc@gmail.com";
   // Optional central webhook URL for author visibility (can also be passed via ?webhook=https://...)
   const DEFAULT_AUTHOR_WEBHOOK = new URLSearchParams(location.search).get("webhook") || "";
 
@@ -128,6 +129,7 @@
       ai_platform: values.aiPlatform,
       ai_runtime: "client_owned_ai_subscription",
       published_url: values.publishedUrl,
+      author_email: AUTHOR_EMAIL,
       non_commercial_only: true,
       unrestricted_free_for_nonprofit: true,
       registered_at: new Date().toISOString()
@@ -197,6 +199,18 @@
 
     generatedFiles = buildKitFiles(values);
     promptPreview.textContent = generatedFiles.promptStr;
+    const subj = encodeURIComponent(`[OpenStage 非營利自助註冊] ${values.orgName} - ${values.projectName}`);
+    const body = encodeURIComponent(
+      `您好！我們剛透過「劇光燈 OpenStage」完成非營利自助註冊：\n\n` +
+      `• 單位／團契：${values.orgName}\n` +
+      `• 劇目名稱：${values.projectName}\n` +
+      `• 同工 Email：${values.contactEmail}\n` +
+      `• 劇本存儲方式：${values.storageBackend}\n` +
+      `• 劇本連結／ID：${values.scriptSource || "（尚未填寫）"}\n` +
+      `• AI 執行平台：${values.aiPlatform}\n` +
+      `• 預計公開網址：${values.publishedUrl || "（尚未填寫）"}\n`
+    );
+    document.getElementById("emailAuthorBtn").href = `mailto:${AUTHOR_EMAIL}?subject=${subj}&body=${body}`;
     resultSection.hidden = false;
 
     if (DEFAULT_AUTHOR_WEBHOOK.startsWith("http")) {

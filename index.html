@@ -49,13 +49,13 @@
           </div>
 
           <div class="field">
-            <label for="contactEmail">同工聯絡 Email（選填）</label>
-            <span id="emailHelp" class="hint">用於記錄於設定檔中，格式如 coordinator@church.org</span>
-            <input type="email" id="contactEmail" name="contactEmail"
+            <label for="contactEmail">同工聯絡 Email <span aria-hidden="true">*</span></label>
+            <span id="emailHelp" class="hint">必填，用於接收系統更新通知與寫入設定檔（例：coordinator@church.org）</span>
+            <input type="email" id="contactEmail" name="contactEmail" required
                    autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false"
                    enterkeyhint="next" aria-describedby="emailHelp" data-error="emailError">
             <div id="emailError" class="error-msg">
-              <span role="img" aria-label="Error">❌</span> 若填寫 Email，請輸入正確格式（例：name@example.com）。
+              <span role="img" aria-label="Error">❌</span> 請輸入有效的聯絡 Email（例：name@example.com）。
             </div>
           </div>
         </fieldset>
@@ -152,6 +152,10 @@
           <span>📝</span>
           <span>下載空白劇本 <code>劇本模板.md</code></span>
         </button>
+        <a id="emailAuthorBtn" class="btn-download btn-mail" href="#">
+          <span>📧</span>
+          <span>一鍵寄信報備給原作者</span>
+        </a>
       </div>
 
       <div class="prompt-preview-wrap">
@@ -173,7 +177,7 @@
     </section>
 
     <footer class="site-footer">
-      <p>非營利公益授權（教會、團契、學校免費無限制使用）｜商業演藝機構營利或轉售使用請先聯繫原作者取得授權。</p>
+      <p>非營利公益授權（教會、團契、學校免費無限制使用）｜商業授權或支援聯繫：<a href="mailto:zigzagyc@gmail.com">zigzagyc@gmail.com</a></p>
     </footer>
   </main>
 
