@@ -144,7 +144,7 @@
 3. 請依序執行 \`stage-rehearsal-builder\` 流程：
    - \`validate\`
    - \`synth-audio\` ＋ \`trim-audio\`（注意多音字讀音與各角色聲線區隔）
-   - \`build-stage\`（產生 \`index.html\`，正式演出模式預設全隱藏控件、按 \`C\` 鍵切換）
+   - \`build-stage\`（產生 \`index.html\` 與 \`prompter.html\`：含演出模式全隱藏控件 \`C\` 鍵切換、本機音量開關 \`M\` 鍵、鎖定房號單主控＋全觀察者模式、演員多劇分頁與繁簡體即時大字提詞）
    - \`build-docs\` ＋ \`build-actor-scripts\`（為每位演員產生每幕 1–2 頁的 A5 手機大字專屬腳本）
    - \`build-pptx\`（16:9 舞台投影簡報）
 4. 完成後請輸出檔案清單與線上網址。
