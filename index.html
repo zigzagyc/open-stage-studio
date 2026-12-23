@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>劇光燈 OpenStage｜非營利舞台排練自助註冊台</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="container">
+    <header class="hero">
+      <span class="badge">🎭 劇光燈 OpenStage｜100% 免費公益版・免簽協議・自備 AI 與雲端存儲</span>
+      <h1>劇光燈 OpenStage・自助註冊台</h1>
+      <p class="subtitle">
+        專為教會、團契、學校與社區公益團體設計。劇本存放在<strong>您自己的線上存儲</strong>，AI 運算跑在<strong>您自己的 AI 帳號額度</strong>上（不消耗原作者 Token 或空間），填表即可一鍵產生專屬啟動套件。
+      </p>
+      <p class="subtitle-en">
+        Self-supported stage rehearsal &amp; live-performance suite for non-profits. Bring your own script storage &amp; AI quota—zero lock-in, zero agreements required.
+      </p>
+    </header>
+
+    <section class="card" aria-labelledby="reg-heading">
+      <h2 id="reg-heading">1. 填寫單位與劇目資訊（產生專屬套件）</h2>
+
+      <form id="regForm" aria-labelledby="reg-heading" novalidate>
+        <fieldset>
+          <legend>單位與劇目基本資料 / Organization &amp; Play</legend>
+
+          <div class="field">
+            <label for="orgName">單位／團契名稱 <span aria-hidden="true">*</span></label>
+            <span id="orgHelp" class="hint">例：新雅團契、恩典教會青年團契、Grace Fellowship</span>
+            <input type="text" id="orgName" name="orgName" required maxlength="80"
+                   autocomplete="organization" enterkeyhint="next"
+                   aria-describedby="orgHelp" data-error="orgError">
+            <div id="orgError" class="error-msg">
+              <span role="img" aria-label="Error">❌</span> 請輸入您的教會、團契或非營利組織名稱。
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="projectName">劇目／專案名稱 <span aria-hidden="true">*</span></label>
+            <span id="projectHelp" class="hint">例：2027 春節短劇、威尼斯商人・法庭交鋒</span>
+            <input type="text" id="projectName" name="projectName" required maxlength="100"
+                   enterkeyhint="next" aria-describedby="projectHelp" data-error="projectError">
+            <div id="projectError" class="error-msg">
+              <span role="img" aria-label="Error">❌</span> 請輸入劇目或專案名稱。
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="contactEmail">同工聯絡 Email（選填）</label>
+            <span id="emailHelp" class="hint">用於記錄於設定檔中，格式如 coordinator@church.org</span>
+            <input type="email" id="contactEmail" name="contactEmail"
+                   autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false"
+                   enterkeyhint="next" aria-describedby="emailHelp" data-error="emailError">
+            <div id="emailError" class="error-msg">
+              <span role="img" aria-label="Error">❌</span> 若填寫 Email，請輸入正確格式（例：name@example.com）。
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>劇本存儲與 AI 平台設定 / Storage &amp; AI Runtime</legend>
+
+          <div class="field">
+            <label for="storageBackend">劇本線上存儲方式 <span aria-hidden="true">*</span></label>
+            <span id="storageHelp" class="hint">海外推薦 Google Drive；中國大陸團隊推薦 Gitee 碼雲、飛書或騰訊文檔</span>
+            <select id="storageBackend" name="storageBackend" required aria-describedby="storageHelp" data-error="storageError">
+              <option value="google-drive">Google Drive / Google Docs（海外推薦）</option>
+              <option value="gitee">Gitee 碼雲（中國大陸推薦・免翻牆自動同步）</option>
+              <option value="github">GitHub 倉庫（`劇本.md` 線上編輯）</option>
+              <option value="feishu">飛書文檔（Feishu / Lark 匯出或同步）</option>
+              <option value="tencent-docs">騰訊文檔（Tencent Docs）</option>
+              <option value="wps">金山文檔（WPS 雲文檔）</option>
+              <option value="nutstore">堅果雲（Nutstore 本地同步資料夾）</option>
+              <option value="onedrive">Microsoft OneDrive</option>
+              <option value="local-md">本地 Markdown / Word（`.md` / `.docx`）</option>
+            </select>
+            <div id="storageError" class="error-msg">
+              <span role="img" aria-label="Error">❌</span> 請選擇一種劇本存儲方式。
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="scriptSource">劇本連結或 Google Doc ID（選填）</label>
+            <span id="sourceHelp" class="hint">可貼上 Google Doc 網址／ID、Gitee 倉庫網址或飛書連結（之後也可在設定檔補填）</span>
+            <input type="text" id="scriptSource" name="scriptSource"
+                   autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next"
+                   aria-describedby="sourceHelp">
+          </div>
+
+          <div class="field">
+            <label for="aiPlatform">您自己的 AI 執行平台 <span aria-hidden="true">*</span></label>
+            <span id="aiHelp" class="hint">支援 Google Antigravity（AI Pro/Ultra）、歐美編程工具及各大中文 LLM</span>
+            <select id="aiPlatform" name="aiPlatform" required aria-describedby="aiHelp" data-error="aiError">
+              <option value="antigravity">Google Antigravity（AI Pro / AI Ultra）</option>
+              <option value="claude-code">Claude Code</option>
+              <option value="cursor">Cursor</option>
+              <option value="codex">OpenAI Codex CLI</option>
+              <option value="gemini-cli">Gemini CLI</option>
+              <option value="trae">Trae（字節跳動）</option>
+              <option value="qwen-code">Qwen Code（通義千問）</option>
+              <option value="deepseek">DeepSeek（深度求索）</option>
+              <option value="kimi">Kimi（月之暗面）</option>
+              <option value="glm">智譜清言 GLM</option>
+              <option value="cline">Cline / Roo Code（自接任意模型 API）</option>
+              <option value="any">其他 AI 平台（通用模式）</option>
+            </select>
+            <div id="aiError" class="error-msg">
+              <span role="img" aria-label="Error">❌</span> 請選擇您使用的 AI 平台。
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="publishedUrl">預計公開排練網址（選填）</label>
+            <span id="pubHelp" class="hint">例：https://your-org.github.io/stage/（若尚未建置可留空）</span>
+            <input type="url" id="publishedUrl" name="publishedUrl"
+                   autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done"
+                   aria-describedby="pubHelp" data-error="pubError">
+            <div id="pubError" class="error-msg">
+              <span role="img" aria-label="Error">❌</span> 若填寫網址，請以 https:// 或 http:// 開頭。
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="actions">
+          <button type="submit" id="submitBtn" class="btn-primary">
+            🚀 立即產生自助啟動套件（免費・免簽協議）
+          </button>
+          <button type="reset" class="btn-secondary">清除重填</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="resultSection" class="card result-card" hidden aria-labelledby="res-heading">
+      <h2 id="res-heading">2. 您的自助啟動套件已產生！</h2>
+      <div id="notifyBanner" class="status-banner" role="status" aria-live="polite"></div>
+
+      <p class="desc">請下載以下 3 個檔案放入您的專案資料夾，然後在<strong>您自己的 AI 平台</strong>開啟該資料夾並貼上啟動提示詞即可開始運作：</p>
+
+      <div class="download-grid">
+        <button type="button" id="dlConfigBtn" class="btn-download">
+          <span>⚙️</span>
+          <span>下載 <code>client_stage_config.json</code></span>
+        </button>
+        <button type="button" id="dlPromptBtn" class="btn-download">
+          <span>🤖</span>
+          <span>下載 <code>CLIENT_ONBOARDING_PROMPT.md</code></span>
+        </button>
+        <button type="button" id="dlTemplateBtn" class="btn-download">
+          <span>📝</span>
+          <span>下載空白劇本 <code>劇本模板.md</code></span>
+        </button>
+      </div>
+
+      <div class="prompt-preview-wrap">
+        <div class="prompt-preview-head">
+          <h3>AI 啟動提示詞預覽（可直接複製貼到您的 AI 對話中）</h3>
+          <button type="button" id="copyPromptBtn" class="btn-small">📋 複製提示詞</button>
+        </div>
+        <pre id="promptPreview" class="code-box"></pre>
+      </div>
+
+      <div class="steps-box">
+        <h3>下一步操作指南</h3>
+        <ol>
+          <li>在電腦建立一個資料夾，將上方 3 個下載檔案放進去。</li>
+          <li>用您自己的線上存儲（Google Doc / Gitee / 飛書等）編輯好劇本內容。</li>
+          <li>打開您選用的 AI 平台（使用您自己的 AI 帳號額度），貼上提示詞即可自動生成：互動排練網頁（含演出模式全隱藏控件）、AI 配音、2D 走位影片、PPTX 與每人每幕 1 頁手機大字腳本！</li>
+        </ol>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <p>非營利公益授權（教會、團契、學校免費無限制使用）｜商業演藝機構營利或轉售使用請先聯繫原作者取得授權。</p>
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
