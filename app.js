@@ -143,8 +143,8 @@
 2. 劇本存儲方式為 \`${values.storageBackend}\`（來源：\`${values.scriptSource || "本資料夾的 劇本模板.md"}\`）。請將劇本解析並轉換為 \`play_manifest.json\`。
 3. 請依序執行 \`stage-rehearsal-builder\` 流程：
    - \`validate\`
-   - \`synth-audio\` ＋ \`trim-audio\`（注意多音字讀音與各角色聲線區隔）
-   - \`build-stage\`（產生 \`index.html\` 與 \`prompter.html\`：含演出模式全隱藏控件 \`C\` 鍵切換、本機音量開關 \`M\` 鍵、鎖定房號單主控＋全觀察者模式、演員多劇分頁與繁簡體即時大字提詞）
+   - \`synth-audio\` ＋ \`trim-audio\`（大陸 \`zh-CN\` 聲線 \`tts_text\` 使用標準簡體校正多音字與自然斷句、畫面字幕維持繁體，並保持各角色聲線區隔）
+   - \`build-stage\`（產生 \`index.html\` 與 \`prompter.html\`：含電腦版雙屏演講者模式〔一屏全屏投影＋一屏演講者控台，支援 \`B\` 鍵一鍵黑屏、全劇清單跳轉與 \`S\` 鍵 0 毫秒即時開關大屏字幕〕、單屏／手機純淨全隱藏演出模式〔單擊下一步、雙擊螢幕或 \`C\` 鍵喚醒精簡 6 鍵控制列〕、手機無縫解鎖與開聲控制 \`M\` 鍵、零重疊動態安全分區、鎖定房號單主控＋全觀察者模式、演員多劇分頁與繁簡體即時大字提詞）
    - \`build-docs\` ＋ \`build-actor-scripts\`（為每位演員產生每幕 1–2 頁的 A5 手機大字專屬腳本）
    - \`build-pptx\`（16:9 舞台投影簡報）
 4. 完成後請輸出檔案清單與線上網址。
