@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenStage Prompter — Observer &amp; Controller</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif;
+    }
+    .wrap { max-width: 840px; margin: 0 auto; display: grid; gap: 14px; }
+    .card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #475569;
+      display: inline-block;
+    }
+    .badge.ok { background: #059669; color: #fff; }
+    .badge.warn { background: #d97706; color: #fff; }
+    .badge.obs { background: #0284c7; color: #fff; }
+    .badge.ctrl { background: #7c3aed; color: #fff; }
+    .badge.trial { background: #0d9488; color: #fff; }
+    .controls, .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #3b82f6;
+      color: #fff;
+    }
+    button.secondary { background: #334155; }
+    button.danger { background: #dc2626; }
+    button.purple { background: #7c3aed; }
+    button.active { outline: 2px solid #facc15; }
+    select, input, textarea {
+      background: #0f172a;
+      color: #e2e8f0;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    textarea { width: 100%; min-height: 86px; resize: vertical; margin-top: 8px; }
+    .live-stage {
+      background: #020617;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .live-stage.blackout { opacity: 0.25; }
+    .live-speaker {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 800;
+      background: #ffd166;
+      color: #000;
+    }
+    .live-line { font-size: 24px; font-weight: 700; margin: 12px 0 6px; color: #fff; line-height: 1.35; }
+    .live-sub { font-size: 16px; color: #fde68a; margin-bottom: 8px; }
+    .live-next { font-size: 14px; color: #94a3b8; }
+    .cue-item {
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid #334155;
+      margin-top: 8px;
+      cursor: pointer;
+    }
+    .cue-item.current { border-color: #facc15; background: rgba(250, 204, 21, 0.12); }
+    .hidden { display: none !important; }
+    small { color: #94a3b8; }
+    .pwd-box { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Header & Role Bar -->
+    <div class="card">
+      <div class="status-row">
+        <div>
+          <h2 style="margin:0 0 4px;">OpenStage 劇光燈</h2>
+          <small id="subTitle">觀察者模式（唯讀）— 可自由切換語言觀看，不會誤觸主控台</small>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <span id="roleBadge" class="badge obs">OBSERVER (READ-ONLY)</span>
+          <span id="connBadge" class="badge warn">CONNECTING...</span>
+          <span id="dispBadge" class="badge hidden">Displays: 0</span>
+        </div>
+      </div>
+
+      <!-- Observer Language Bar (always safe & available) -->
+      <div class="row">
+        <label>觀看語言 Watch Language:
+          <select id="observerLangSelect">
+            <option value="source">原文 Original</option>
+            <option value="en">English</option>
+            <option value="zh-Hant">繁體中文</option>
+            <option value="zh-Hans">简体中文</option>
+            <option value="es">Español</option>
+            <option value="ja">日本語</option>
+            <option value="ko">한국어</option>
+          </select>
+        </label>
+        <button id="takeControlBtn" class="purple">🔑 取得主控權 Take Control</button>
+        <button id="selfPracticeBtn" class="secondary">🎭 單機練習 Self-Practice</button>
+        <button id="exitPracticeBtn" class="secondary hidden">📡 回到連線模式 Live View</button>
+        <button id="releaseControlBtn" class="secondary hidden">🔒 鎖定為觀察者 Lock</button>
+        <a id="barSimLink" href="/bar" target="_blank" class="hidden" style="color:#93c5fd;margin-left:auto;font-size:13px;">1920×515 模擬螢幕 ↗</a>
+      </div>
+
+      <!-- Inline Password Prompt -->
+      <div id="pwdBox" class="pwd-box hidden">
+        <input id="pwdInput" type="password" placeholder="輸入主控密碼 Enter control password" />
+        <button id="confirmPwdBtn">確認解鎖</button>
+        <button id="cancelPwdBtn" class="secondary">取消</button>
+        <small id="pwdError" style="color:#f87171;"></small>
+      </div>
+
+      <!-- Controller-Only Action Bar -->
+      <div id="controllerBar" class="controls hidden">
+        <button id="prevBtn" class="secondary">← 上一句</button>
+        <button id="nextBtn">下一句 (Space) →</button>
+        <button id="blackoutBtn" class="danger">黑屏 Blackout (B)</button>
+        <button id="flipBtn" class="secondary hidden">鏡像 Flip (F)</button>
+        <button id="syncBtn" class="secondary">同步劇本 Sync</button>
+        <button id="toggleSetupBtn" class="secondary">劇本設定 Setup</button>
+        <button id="endShowBtn" class="secondary">結束演出 End Show</button>
+      </div>
+    </div>
+
+    <!-- Simplified Live View (always visible; primary focus during active play) -->
+    <div id="liveStageCard" class="live-stage">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span id="liveSpeaker" class="live-speaker">OPENSTAGE</span>
+        <small id="liveScene">等待演出開始 / Standby</small>
+      </div>
+      <div id="liveLine" class="live-line">已進入觀察者模式 — 等待主控台發送台詞</div>
+      <div id="liveSub" class="live-sub hidden"></div>
+      <div id="liveNext" class="live-next">NEXT: —</div>
+    </div>
+
+    <!-- Setup & Translator Panel (hidden when play is in progress for observers; expandable by controller) -->
+    <div id="setupCard" class="card">
+      <h3 style="margin:0 0 6px;">劇本模板與多語翻譯 / Play Template Setup</h3>
+      <small>演出進行中時會自動簡化隱藏此區，避免干擾觀看。</small>
+      <div class="row">
+        <label>主螢幕語言 Primary:
+          <select id="uiLangSelect">
+            <option value="zh-Hant">繁體中文</option>
+            <option value="zh-Hans">简体中文</option>
+            <option value="en">English</option>
+            <option value="es">Español</option>
+            <option value="ja">日本語</option>
+            <option value="ko">한국어</option>
+          </select>
+        </label>
+        <label>雙語翻譯目標 Translate To:
+          <select id="targetLangSelect">
+            <option value="en" selected>English</option>
+            <option value="zh-Hans">简体中文</option>
+            <option value="es">Español</option>
+            <option value="ja">日本語</option>
+            <option value="ko">한국어</option>
+            <option value="zh-Hant">繁體中文</option>
+          </select>
+        </label>
+        <button id="translateBtn">翻譯並同步雙語 Translate</button>
+        <select id="displayModeSelect">
+          <option value="source">主螢幕：原文</option>
+          <option value="translated">主螢幕：譯文</option>
+          <option value="bilingual">主螢幕：雙語</option>
+        </select>
+      </div>
+      <textarea id="customScriptInput" placeholder="可選：貼上自訂劇本模板（# 場次 / **角色**: 台詞），留空則使用範例劇本..."></textarea>
+    </div>
+
+    <!-- Full Cue List (Controller-only) -->
+    <div id="cueListCard" class="card hidden">
+      <h3 style="margin:0 0 8px;">台詞列表（主控點擊跳轉）</h3>
+      <div id="cueList"></div>
+    </div>
+  </div>
+
+  <script>
+    const SAMPLE_CUES = [
+      { scene: "第一幕 · 序曲", speaker: "旁白", speaker_color: "#93C5FD", line: "各位弟兄姊妹平安，歡迎來到今晚的舞台劇演出。", next_speaker: "鮑西亞", next_line: "慈悲不是出於勉強，它像甘霖一樣從天降下。" },
+      { scene: "第四幕 · 法庭交鋒", speaker: "鮑西亞", speaker_color: "#FFD166", line: "慈悲不是出於勉強，它像甘霖一樣從天降下。", next_speaker: "夏洛克", next_line: "我的行為由我承擔！我只要法律。" },
+      { scene: "第四幕 · 法庭交鋒", speaker: "夏洛克", speaker_color: "#FCA5A5", line: "我的行為由我承擔！我只要法律，照約執行那一磅肉！", next_speaker: "鮑西亞", next_line: "等一等！這張借據上只寫著一磅肉，沒有寫一滴血。" },
+      { scene: "第四幕 · 法庭交鋒", speaker: "鮑西亞", speaker_color: "#FFD166", line: "等一等！這張借據上只寫著一磅肉，沒有寫一滴血。", next_speaker: "全體", next_line: "（全場鼓掌謝幕）" },
+      { scene: "謝幕", speaker: "全體", speaker_color: "#6EE7B7", line: "感謝大家的蒞臨，願平安與喜樂常與你們同在！", next_speaker: "", next_line: "" }
+    ];
+
+    // Offline client-side trial translations so users can try independently without a server
+    const TRIAL_TRANSLATIONS = {
+      "en": {
+        "第一幕 · 序曲": "Act I · Prologue", "第四幕 · 法庭交鋒": "Act IV · The Courtroom", "謝幕": "Curtain Call",
+        "旁白": "Narrator", "鮑西亞": "Portia", "夏洛克": "Shylock", "全體": "All Cast",
+        "各位弟兄姊妹平安，歡迎來到今晚的舞台劇演出。": "Peace be with you, brothers and sisters. Welcome to tonight's stage play.",
+        "慈悲不是出於勉強，它像甘霖一樣從天降下。": "The quality of mercy is not strained; it droppeth as the gentle rain from heaven.",
+        "我的行為由我承擔！我只要法律，照約執行那一磅肉！": "My deeds upon my head! I crave the law, the penalty and forfeit of my bond!",
+        "等一等！這張借據上只寫著一磅肉，沒有寫一滴血。": "Tarry a little! This bond doth give thee here no jot of blood—only a pound of flesh.",
+        "感謝大家的蒞臨，願平安與喜樂常與你們同在！": "Thank you all for coming—may peace and joy always be with you!",
+        "（全場鼓掌謝幕）": "(Applause & Curtain Call)"
+      },
+      "es": {
+        "第一幕 · 序曲": "Acto I · Prólogo", "第四幕 · 法庭交鋒": "Acto IV · El Tribunal", "謝幕": "Saludo Final",
+        "旁白": "Narrador", "鮑西亞": "Porcia", "夏洛克": "Shylock", "全體": "Todos",
+        "各位弟兄姊妹平安，歡迎來到今晚的舞台劇演出。": "Paz a todos, hermanos y hermanas. Bienvenidos a la obra de esta noche.",
+        "慈悲不是出於勉強，它像甘霖一樣從天降下。": "La clemencia no es forzada; cae como la dulce lluvia del cielo.",
+        "我的行為由我承擔！我只要法律，照約執行那一磅肉！": "¡Mis actos sobre mi cabeza! ¡Exijo la ley y el cumplimiento de mi pagaré!",
+        "等一等！這張借據上只寫著一磅肉，沒有寫一滴血。": "¡Espera un momento! Este pagaré no te concede ni una gota de sangre, solo una libra de carne.",
+        "感謝大家的蒞臨，願平安與喜樂常與你們同在！": "¡Gracias a todos por venir! ¡Que la paz y la alegría estén siempre con ustedes!",
+        "（全場鼓掌謝幕）": "(Aplausos y saludo final)"
+      }
+    };
+
+    let sourceCues = [...SAMPLE_CUES];
+    let translatedCues = null;
+    let observerCues = null;
+    let displayMode = "source";
+    let isController = false;
+    let localTrialMode = false;
+    let wasConnectedLive = false;
+    let controlToken = "";
+    let playInProgress = false;
+    let setupExpanded = false;
+    let idx = 0;
+    let blackout = false;
+    let flipX = false;
+    let ws = null;
+    let seq = 1;
+
+    const el = (id) => document.getElementById(id);
+
+    function activeCues() {
+      if (displayMode === "translated" && translatedCues) return translatedCues;
+      return sourceCues;
+    }
+
+    function canOperateLocally() {
+      return isController || localTrialMode;
+    }
+
+    function localTranslateText(text, lang) {
+      if (!text || lang === "source") return text;
+      const dict = TRIAL_TRANSLATIONS[lang];
+      if (dict && dict[text]) return dict[text];
+      return `[${lang}] ${text}`;
+    }
+
+    function localTranslateCues(cues, lang) {
+      return cues.map((c) => ({
+        ...c,
+        scene: localTranslateText(c.scene, lang),
+        speaker: localTranslateText(c.speaker, lang),
+        line: localTranslateText(c.line, lang),
+        next_speaker: localTranslateText(c.next_speaker || "", lang),
+        next_line: localTranslateText(c.next_line || "", lang),
+      }));
+    }
+
+    function updateLayoutVisibility() {
+      if (localTrialMode) {
+        el("roleBadge").textContent = "SELF-PRACTICE (ISOLATED)";
+        el("roleBadge").className = "badge trial";
+        el("takeControlBtn").classList.add("hidden");
+        el("selfPracticeBtn").classList.add("hidden");
+        el("exitPracticeBtn").classList.toggle("hidden", !wasConnectedLive);
+        el("releaseControlBtn").classList.add("hidden");
+        el("controllerBar").classList.remove("hidden");
+        el("endShowBtn").classList.add("hidden");
+        el("syncBtn").classList.add("hidden");
+        el("cueListCard").classList.remove("hidden");
+        el("setupCard").classList.remove("hidden");
+        el("subTitle").textContent = "單機練習模式（不對外通訊）— 僅在本機分頁運行，不會影響任何演出或他人";
+        return;
+      }
+
+      el("roleBadge").textContent = isController ? "MAIN CONTROLLER" : "OBSERVER (READ-ONLY)";
+      el("roleBadge").className = isController ? "badge ctrl" : "badge obs";
+      el("takeControlBtn").classList.toggle("hidden", isController);
+      el("selfPracticeBtn").classList.toggle("hidden", isController);
+      el("exitPracticeBtn").classList.add("hidden");
+      el("releaseControlBtn").classList.toggle("hidden", !isController);
+      el("controllerBar").classList.toggle("hidden", !isController);
+      el("endShowBtn").classList.toggle("hidden", !isController);
+      el("syncBtn").classList.toggle("hidden", !isController);
+      el("cueListCard").classList.toggle("hidden", !isController);
+
+      // Simplify page when play is already in progress
+      const showSetup = isController ? (!playInProgress || setupExpanded) : !playInProgress;
+      el("setupCard").classList.toggle("hidden", !showSetup);
+      el("subTitle").textContent = isController
+        ? "主控模式 — 您擁有演出控制權（只有輸入密碼才能轉移控制權）"
+        : (playInProgress ? "演出進行中（精簡觀察模式）— 可自由切換觀看語言或進入單機練習" : "觀察者模式（唯讀）— 可點「單機練習」自由練習，或輸入密碼接管主控");
+    }
+
+    function renderLiveView(cue) {
+      const obsLang = el("observerLangSelect").value;
+      const useObs = !isController && obsLang !== "source" && observerCues && observerCues[idx];
+      const shown = useObs ? observerCues[idx] : cue;
+      if (!shown) return;
+
+      el("liveSpeaker").textContent = shown.speaker || "CUE";
+      el("liveSpeaker").style.background = shown.speaker_color || "#FFD166";
+      el("liveScene").textContent = shown.scene || "";
+      el("liveLine").textContent = shown.line || "";
+      const subText = shown.sub_line || (useObs && cue && cue.line !== shown.line ? cue.line : "");
+      el("liveSub").textContent = subText;
+      el("liveSub").classList.toggle("hidden", !subText);
+      el("liveNext").textContent = shown.next_line ? `NEXT (${shown.next_speaker || ""}): ${shown.next_line}` : "END";
+    }
+
+    function renderList() {
+      const cues = activeCues();
+      el("cueList").innerHTML = cues.map((c, i) => `
+        <div class="cue-item ${i === idx ? "current" : ""}" data-idx="${i}">
+          <strong>[${c.speaker}]</strong> ${c.line}
+        </div>
+      `).join("");
+      el("cueList").querySelectorAll(".cue-item").forEach((node) => {
+        node.onclick = () => {
+          if (!canOperateLocally()) return;
+          idx = Number(node.dataset.idx);
+          sendCue();
+        };
+      });
+    }
+
+    function send(payload) {
+      if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload));
+    }
+
+    function sendCue() {
+      if (!canOperateLocally()) return;
+      renderList();
+      const cues = activeCues();
+      const c = cues[idx] || cues[0];
+      if (!c) return;
+      const subLine = (displayMode === "bilingual" && translatedCues && translatedCues[idx])
+        ? translatedCues[idx].line
+        : "";
+      const payload = {
+        type: "cue",
+        idx,
+        seq: seq++,
+        scene: c.scene,
+        speaker: c.speaker,
+        speaker_color: c.speaker_color || "#FFD166",
+        line: c.line,
+        sub_line: subLine,
+        next_speaker: c.next_speaker || "",
+        next_line: c.next_line || "",
+        progress: (idx + 1) / cues.length
+      };
+      if (!localTrialMode) send(payload);
+      renderLiveView(payload);
+    }
+
+    function connect() {
+      if (!location.host || location.protocol === "file:") {
+        localTrialMode = true;
+        el("connBadge").textContent = "OFFLINE TRIAL";
+        el("connBadge").className = "badge trial";
+        updateLayoutVisibility();
+        sendCue();
+        return;
+      }
+
+      const proto = location.protocol === "https:" ? "wss" : "ws";
+      const url = `${proto}://${location.host}/ws?role=console`;
+      ws = new WebSocket(url);
+
+      ws.onopen = () => {
+        wasConnectedLive = true;
+        localTrialMode = false;
+        el("connBadge").textContent = "CONNECTED";
+        el("connBadge").className = "badge ok";
+        updateLayoutVisibility();
+      };
+
+      ws.onmessage = (ev) => {
+        if (localTrialMode) return;
+        const msg = JSON.parse(ev.data);
+        if (msg.type === "session_state") {
+          playInProgress = Boolean(msg.play_in_progress);
+          isController = Boolean(msg.is_controller);
+          if (typeof msg.current_idx === "number") idx = msg.current_idx;
+          const hwEnabled = Boolean(msg.hardware_prompter_enabled);
+          el("dispBadge").classList.toggle("hidden", !hwEnabled);
+          el("barSimLink").classList.toggle("hidden", !hwEnabled);
+          el("flipBtn").classList.toggle("hidden", !hwEnabled);
+          el("dispBadge").textContent = `Displays: ${msg.displays_connected}`;
+          updateLayoutVisibility();
+        } else if (msg.type === "control_granted") {
+          isController = true;
+          controlToken = msg.control_token || "";
+          el("pwdBox").classList.add("hidden");
+          el("pwdError").textContent = "";
+          updateLayoutVisibility();
+          // Never overwrite an active show's script or reset idx when taking over mid-play
+          if (playInProgress && observerCues && observerCues.length > 0) {
+            sourceCues = [...observerCues];
+            renderList();
+            renderLiveView(sourceCues[idx]);
+          } else {
+            send({ type: "sync_script", title: "Show", source_lang: el("uiLangSelect").value, cues: sourceCues });
+            sendCue();
+          }
+        } else if (msg.type === "control_denied") {
+          el("pwdError").textContent = msg.message || "密碼錯誤";
+        } else if (msg.type === "control_revoked") {
+          isController = false;
+          controlToken = "";
+          updateLayoutVisibility();
+        } else if (msg.type === "observer_script") {
+          observerCues = msg.cues || [];
+          renderLiveView(observerCues[idx] || activeCues()[idx]);
+        } else if (msg.type === "cue") {
+          if (typeof msg.idx === "number") idx = msg.idx;
+          renderLiveView(msg);
+          renderList();
+        } else if (msg.type === "blackout") {
+          blackout = Boolean(msg.active);
+          el("liveStageCard").classList.toggle("blackout", blackout);
+          el("blackoutBtn").classList.toggle("active", blackout);
+        }
+      };
+
+      ws.onclose = () => {
+        isController = false;
+        if (wasConnectedLive) {
+          // Brief network blip during a live show: keep view intact and reconnect silently
+          el("connBadge").textContent = "RECONNECTING...";
+          el("connBadge").className = "badge warn";
+          updateLayoutVisibility();
+          setTimeout(connect, 1500);
+          return;
+        }
+        localTrialMode = true;
+        el("connBadge").textContent = "OFFLINE TRIAL";
+        el("connBadge").className = "badge trial";
+        updateLayoutVisibility();
+        sendCue();
+        setTimeout(connect, 3000);
+      };
+    }
+
+    // Self-Practice (isolated tab, zero communication with others)
+    el("selfPracticeBtn").onclick = () => {
+      localTrialMode = true;
+      isController = false;
+      updateLayoutVisibility();
+      sendCue();
+    };
+    el("exitPracticeBtn").onclick = () => {
+      localTrialMode = false;
+      updateLayoutVisibility();
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        send({ type: "set_observer_lang", lang: el("observerLangSelect").value });
+      } else {
+        connect();
+      }
+    };
+
+    // Password-gated control actions
+    el("takeControlBtn").onclick = () => {
+      el("pwdBox").classList.remove("hidden");
+      el("pwdInput").focus();
+    };
+    el("cancelPwdBtn").onclick = () => el("pwdBox").classList.add("hidden");
+    el("confirmPwdBtn").onclick = () => send({ type: "claim_control", password: el("pwdInput").value });
+    el("pwdInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") el("confirmPwdBtn").click();
+    });
+    el("releaseControlBtn").onclick = () => send({ type: "release_control" });
+
+    // Observer language switch (never touches main show)
+    el("observerLangSelect").onchange = () => {
+      const lang = el("observerLangSelect").value;
+      if (localTrialMode) {
+        observerCues = lang === "source" ? null : localTranslateCues(sourceCues, lang);
+        renderLiveView(observerCues ? observerCues[idx] : activeCues()[idx]);
+        return;
+      }
+      send({ type: "set_observer_lang", lang });
+    };
+
+    // Controller / Local Trial actions
+    el("prevBtn").onclick = () => { if (canOperateLocally()) { idx = Math.max(0, idx - 1); sendCue(); } };
+    el("nextBtn").onclick = () => { if (canOperateLocally()) { idx = Math.min(activeCues().length - 1, idx + 1); sendCue(); } };
+    el("blackoutBtn").onclick = () => {
+      if (!canOperateLocally()) return;
+      blackout = !blackout;
+      if (localTrialMode) {
+        el("liveStageCard").classList.toggle("blackout", blackout);
+        el("blackoutBtn").classList.toggle("active", blackout);
+      } else {
+        send({ type: "blackout", active: blackout });
+      }
+    };
+    el("flipBtn").onclick = () => {
+      if (!isController) return;
+      flipX = !flipX;
+      el("flipBtn").classList.toggle("active", flipX);
+      send({ type: "config", flip_x: flipX });
+    };
+    el("syncBtn").onclick = () => {
+      if (isController) send({ type: "sync_script", title: "Show", source_lang: el("uiLangSelect").value, cues: sourceCues });
+    };
+    el("toggleSetupBtn").onclick = () => {
+      setupExpanded = !setupExpanded;
+      updateLayoutVisibility();
+    };
+    el("endShowBtn").onclick = () => {
+      if (isController && confirm("確定結束目前演出並重置所有觀察者畫面嗎？")) {
+        send({ type: "end_show" });
+      }
+    };
+    el("uiLangSelect").onchange = () => {
+      if (isController) send({ type: "config", ui_lang: el("uiLangSelect").value });
+    };
+    el("displayModeSelect").onchange = () => {
+      displayMode = el("displayModeSelect").value;
+      sendCue();
+    };
+    el("translateBtn").onclick = async () => {
+      const targetLang = el("targetLangSelect").value;
+      const customText = el("customScriptInput").value.trim();
+      if (localTrialMode) {
+        if (customText) {
+          sourceCues = customText.split("\n").filter((l) => l.trim()).map((l) => {
+            const m = l.match(/^(?:\*\*(.+?)\*\*|([^:：]+))\s*[:：]\s*(.+)$/);
+            return m
+              ? { scene: "Trial", speaker: (m[1] || m[2]).trim(), speaker_color: "#FFD166", line: m[3].trim() }
+              : { scene: "Trial", speaker: "Narrator", speaker_color: "#93C5FD", line: l.trim() };
+          });
+          idx = 0;
+        }
+        translatedCues = localTranslateCues(sourceCues, targetLang);
+        if (displayMode === "source") {
+          displayMode = "bilingual";
+          el("displayModeSelect").value = "bilingual";
+        }
+        sendCue();
+        return;
+      }
+
+      const body = customText
+        ? { script_text: customText, source_lang: el("uiLangSelect").value, target_lang: targetLang }
+        : { template: { title: "Show", source_lang: el("uiLangSelect").value, cues: sourceCues }, target_lang: targetLang };
+      const resp = await fetch("/api/translate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Control-Token": controlToken
+        },
+        body: JSON.stringify(body)
+      });
+      const data = await resp.json();
+      if (data.source_template && customText) {
+        sourceCues = data.source_template.cues;
+        idx = 0;
+        if (isController) send({ type: "sync_script", title: "Show", source_lang: el("uiLangSelect").value, cues: sourceCues });
+      }
+      if (data.translated_template) {
+        translatedCues = data.translated_template.cues;
+        if (displayMode === "source") {
+          displayMode = "bilingual";
+          el("displayModeSelect").value = "bilingual";
+        }
+        sendCue();
+      }
+    };
+
+    window.addEventListener("keydown", (e) => {
+      if (!canOperateLocally() || document.activeElement.tagName === "TEXTAREA" || document.activeElement.tagName === "INPUT") return;
+      if (e.code === "Space" || e.code === "ArrowRight") { e.preventDefault(); el("nextBtn").click(); }
+      else if (e.code === "ArrowLeft") { e.preventDefault(); el("prevBtn").click(); }
+      else if (e.key.toLowerCase() === "b") el("blackoutBtn").click();
+      else if (e.key.toLowerCase() === "f") el("flipBtn").click();
+    });
+
+    updateLayoutVisibility();
+    renderList();
+    connect();
+  </script>
+</body>
+</html>

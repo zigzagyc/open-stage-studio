@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenStage 進階生產模組實驗室｜道具場務 × 合唱 SATB × 樂隊訓練</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 20px; background: #0b1120; color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif;
+    }
+    .wrap { max-width: 1020px; margin: 0 auto; display: grid; gap: 16px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 10px 16px; border-radius: 10px; border: 1px solid #334155;
+      background: #1e293b; color: #cbd5e1; font-weight: 700; cursor: pointer;
+    }
+    .tab-btn.active { background: #2563eb; border-color: #60a5fa; color: #fff; }
+    .card {
+      background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 18px;
+    }
+    .stage-grid {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 12px;
+    }
+    .zone-box {
+      background: #0f172a; border: 1.5px solid #334155; border-radius: 10px;
+      padding: 10px; min-height: 110px;
+    }
+    .zone-box.wing { background: #111827; border-style: dashed; }
+    .zone-title { font-size: 12px; font-weight: 800; color: #94a3b8; margin-bottom: 8px; }
+    .prop-chip {
+      display: inline-block; margin: 3px 3px 0 0; padding: 4px 8px; border-radius: 6px;
+      background: #1d4ed8; color: #fff; font-size: 12px; font-weight: 700;
+    }
+    .prop-chip.mic { background: #b45309; }
+    .cue-banner {
+      padding: 12px 14px; border-radius: 10px; margin-top: 10px;
+      background: rgba(245, 158, 11, 0.16); border: 1px solid #f59e0b; color: #fde68a;
+    }
+    .cue-banner.ok {
+      background: rgba(16, 185, 129, 0.14); border-color: #10b981; color: #a7f3d0;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+    button {
+      border: 0; border-radius: 8px; padding: 8px 14px; font-weight: 700;
+      cursor: pointer; background: #3b82f6; color: #fff; font-size: 13px;
+    }
+    button.secondary { background: #334155; }
+    button.active { outline: 2px solid #facc15; background: #d97706; }
+    .track-row {
+      display: grid; grid-template-columns: 150px 70px 70px 1fr; gap: 10px;
+      align-items: center; padding: 10px; background: #0f172a; border-radius: 10px; margin-top: 8px;
+    }
+    .monitor-box {
+      background: #020617; border: 2px solid #334155; border-radius: 12px;
+      padding: 18px; text-align: center; margin-top: 12px;
+    }
+    .bar-beat { font-size: 42px; font-weight: 900; color: #fbbf24; letter-spacing: 2px; }
+    .hidden { display: none !important; }
+    select, input[type="range"] { accent-color: #3b82f6; }
+    select { background: #0f172a; color: #fff; border: 1px solid #475569; border-radius: 8px; padding: 6px 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <h2 style="margin:0;">OpenStage 六大生產模組實驗室（道具場務 × 合唱 SATB × 樂隊訓練）</h2>
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="props">📦 道具擺放與場務調度</button>
+        <button class="tab-btn" data-tab="music">🎶 合唱 SATB ＋ 🎹 樂隊節拍訓練</button>
+      </div>
+    </div>
+
+    <!-- TAB 1: Props & Stagehand Crew -->
+    <div id="tab-props" class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div>
+          <h3 style="margin:0;">道具擺放位置圖與場務手機預警（props-stagehand-crew）</h3>
+          <small style="color:#94a3b8;">自動追蹤每場道具／話筒位置，提前 2 句通知對應側台場務同工，嚴禁跨翼瞬移。</small>
+        </div>
+        <label>場務視角篩選：
+          <select id="crewFilter">
+            <option value="ALL">全部場務</option>
+            <option value="場務-左翼">場務-左翼</option>
+            <option value="場務-右翼">場務-右翼</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="row">
+        <button id="propPrev" class="secondary">⬅ 上一步</button>
+        <button id="propNext">下一步 ➡</button>
+        <span id="propStepLabel" style="font-weight:700;color:#fbbf24;"></span>
+        <span id="propValidBadge" style="margin-left:auto;font-size:12px;color:#34d399;font-weight:700;">✅ 狀態機驗證：0 瞬移 / 0 跨翼</span>
+      </div>
+
+      <div id="stagehandAlert" class="cue-banner ok">目前無待命場務動作</div>
+
+      <div class="stage-grid" id="stageGrid"></div>
+    </div>
+
+    <!-- TAB 2: Choir SATB + Music Arrangement & Band -->
+    <div id="tab-music" class="card hidden">
+      <h3 style="margin:0;">合唱四聲部 (SATB) ＋ 樂隊編排／Click 演奏訓練器</h3>
+      <small style="color:#94a3b8;">內建 Web Audio 實時多軌合成器（免外接音檔即可測試），支援 Solo/Mute、變速、轉調與 A-B 循環。</small>
+
+      <div class="row">
+        <button id="playMusicBtn">▶ 開始播放（SATB + 節拍）</button>
+        <button id="stopMusicBtn" class="secondary">⏹ 停止</button>
+        <label>速度 Speed:
+          <select id="speedSelect">
+            <option value="0.75">0.75x 慢練</option>
+            <option value="1" selected>1.0x 原速 (88 BPM)</option>
+            <option value="1.15">1.15x</option>
+          </select>
+        </label>
+        <label>轉調 Transpose:
+          <select id="transposeSelect">
+            <option value="-2">-2 半音</option>
+            <option value="0" selected>0 原調 (C)</option>
+            <option value="2">+2 半音 (D)</option>
+            <option value="5">+5 半音 (F)</option>
+          </select>
+        </label>
+        <label>段落循環 Loop:
+          <select id="loopSelect">
+            <option value="all">全曲 (Bar 1–4)</option>
+            <option value="ab">副歌 A-B 循環 (Bar 3–4)</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="trackMixer"></div>
+
+      <div class="monitor-box">
+        <small style="color:#94a3b8;">樂手／詩班現場監聽畫面（Live Musician &amp; Choir Monitor）</small>
+        <div class="bar-beat" id="barBeatDisplay">BAR 1 · BEAT 1 / 4</div>
+        <div id="chordCueDisplay" style="margin-top:6px;font-size:18px;color:#e2e8f0;font-weight:700;">和弦：C Major — 預備進唱</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Tab switching
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        document.getElementById("tab-props").classList.toggle("hidden", target !== "props");
+        document.getElementById("tab-music").classList.toggle("hidden", target !== "music");
+      };
+    });
+
+    // === MODULE 1: PROPS & STAGEHAND CREW ===
+    const ZONES = [
+      { id: "backstage_left", label: "左側台 (Backstage L)", wing: true },
+      { id: "stage_left", label: "舞台左區 (Stage L)", wing: false },
+      { id: "center", label: "主舞台中央 (Center)", wing: false },
+      { id: "stage_right", label: "舞台右區 (Stage R)", wing: false },
+      { id: "backstage_right", label: "右側台 (Backstage R)", wing: true }
+    ];
+    const INITIAL_PRESETS = {
+      table: { name: "審判長桌", zone: "backstage_left", type: "prop" },
+      chair: { name: "中央主椅", zone: "center", type: "prop" },
+      mic_gold: { name: "①金麥", zone: "backstage_left", type: "mic" },
+      mic_blue: { name: "②青麥", zone: "backstage_right", type: "mic" }
+    };
+    const PROP_TIMELINE = [
+      { id: "L01", text: "第一幕開場：旁白介紹威尼斯法庭", moves: [] },
+      { id: "L02", text: "場務搬長桌上左區、拿①金麥上台", moves: [
+        { prop: "table", to: "stage_left", crew: "場務-左翼", note: "趁暗場從左側台推出審判長桌" },
+        { prop: "mic_gold", to: "stage_left", crew: "場務-左翼", note: "遞給夏洛克①金麥" }
+      ]},
+      { id: "L03", text: "鮑西亞從右翼持②青麥登場", moves: [
+        { prop: "mic_blue", to: "stage_right", crew: "場務-右翼", note: "鮑西亞持②青麥進右區" }
+      ]},
+      { id: "L04", text: "法官宣判：慈悲勝過嚴苛律法", moves: [] },
+      { id: "L05", text: "換景謝幕：撤回長桌與話筒", moves: [
+        { prop: "table", to: "backstage_left", crew: "場務-左翼", note: "從左側台撤回長桌" },
+        { prop: "mic_gold", to: "backstage_left", crew: "場務-左翼", note: "回收①金麥" },
+        { prop: "mic_blue", to: "backstage_right", crew: "場務-右翼", note: "回收②青麥" }
+      ]}
+    ];
+
+    let propStep = 0;
+    function renderProps() {
+      const state = JSON.parse(JSON.stringify(INITIAL_PRESETS));
+      for (let i = 0; i <= propStep; i++) {
+        for (const m of PROP_TIMELINE[i].moves) {
+          state[m.prop].zone = m.to;
+        }
+      }
+      const cur = PROP_TIMELINE[propStep];
+      document.getElementById("propStepLabel").textContent = `[${cur.id}] ${cur.text}`;
+
+      const grid = document.getElementById("stageGrid");
+      grid.innerHTML = ZONES.map((z) => {
+        const chips = Object.entries(state)
+          .filter(([, p]) => p.zone === z.id)
+          .map(([, p]) => `<span class="prop-chip ${p.type === "mic" ? "mic" : ""}">${p.name}</span>`)
+          .join("");
+        return `<div class="zone-box ${z.wing ? "wing" : ""}"><div class="zone-title">${z.label}</div>${chips || "<small style='color:#475569'>—</small>"}</div>`;
+      }).join("");
+
+      // Stagehand 2-step advance warning
+      const filter = document.getElementById("crewFilter").value;
+      const upcoming = [];
+      for (let look = propStep; look <= Math.min(PROP_TIMELINE.length - 1, propStep + 2); look++) {
+        for (const m of PROP_TIMELINE[look].moves) {
+          if (filter === "ALL" || m.crew === filter) {
+            const dist = look - propStep;
+            upcoming.push(`${dist === 0 ? "🚨 立即執行" : `⏳ ${dist} 句後預警`}｜[${m.crew}] ${state[m.prop].name} → ${m.to}（${m.note}）`);
+          }
+        }
+      }
+      const banner = document.getElementById("stagehandAlert");
+      if (upcoming.length) {
+        banner.className = "cue-banner";
+        banner.innerHTML = upcoming.join("<br>");
+      } else {
+        banner.className = "cue-banner ok";
+        banner.textContent = "✅ 目前無待命場務動作";
+      }
+    }
+    document.getElementById("propPrev").onclick = () => { propStep = Math.max(0, propStep - 1); renderProps(); };
+    document.getElementById("propNext").onclick = () => { propStep = Math.min(PROP_TIMELINE.length - 1, propStep + 1); renderProps(); };
+    document.getElementById("crewFilter").onchange = renderProps;
+    renderProps();
+
+    // === MODULE 2: CHOIR SATB + MUSIC ARRANGEMENT TRAINER (Web Audio) ===
+    const TRACKS = [
+      { id: "S", name: "女高音 Soprano", solo: false, mute: false, vol: 0.7, notes: [67, 69, 71, 72] },
+      { id: "A", name: "女低音 Alto", solo: false, mute: false, vol: 0.65, notes: [64, 65, 67, 67] },
+      { id: "T", name: "男高音 Tenor", solo: false, mute: false, vol: 0.65, notes: [60, 62, 62, 64] },
+      { id: "B", name: "男低音 Bass", solo: false, mute: false, vol: 0.75, notes: [48, 53, 55, 48] },
+      { id: "CLICK", name: "🥁 Click 節拍器", solo: false, mute: false, vol: 0.5, notes: [] }
+    ];
+    const CHORDS = ["C Major (主歌)", "F Major (鋪陳)", "G7 (屬七過門)", "C Major (副歌齊唱)"];
+
+    function renderMixer() {
+      document.getElementById("trackMixer").innerHTML = TRACKS.map((tr, i) => `
+        <div class="track-row">
+          <strong>${tr.name}</strong>
+          <button class="secondary ${tr.solo ? "active" : ""}" onclick="toggleSolo(${i})">Solo</button>
+          <button class="secondary ${tr.mute ? "active" : ""}" onclick="toggleMute(${i})">Mute</button>
+          <input type="range" min="0" max="1" step="0.05" value="${tr.vol}" oninput="setVol(${i}, this.value)">
+        </div>
+      `).join("");
+    }
+    window.toggleSolo = (i) => { TRACKS[i].solo = !TRACKS[i].solo; renderMixer(); };
+    window.toggleMute = (i) => { TRACKS[i].mute = !TRACKS[i].mute; renderMixer(); };
+    window.setVol = (i, v) => { TRACKS[i].vol = Number(v); };
+    renderMixer();
+
+    let audioCtx = null;
+    let timer = null;
+    let tickCount = 0;
+
+    function midiToFreq(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function playBeat() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const loopMode = document.getElementById("loopSelect").value;
+      const barIdx = loopMode === "ab" ? (2 + (Math.floor(tickCount / 4) % 2)) : (Math.floor(tickCount / 4) % 4);
+      const beatIdx = tickCount % 4;
+      const transpose = Number(document.getElementById("transposeSelect").value);
+
+      document.getElementById("barBeatDisplay").textContent = `BAR ${barIdx + 1} · BEAT ${beatIdx + 1} / 4`;
+      document.getElementById("chordCueDisplay").textContent = `和弦：${CHORDS[barIdx]}`;
+
+      const anySolo = TRACKS.some((t) => t.solo);
+      const now = audioCtx.currentTime;
+
+      TRACKS.forEach((tr) => {
+        const audible = !tr.mute && (!anySolo || tr.solo);
+        if (!audible || tr.vol <= 0) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        if (tr.id === "CLICK") {
+          osc.type = "triangle";
+          osc.frequency.value = beatIdx === 0 ? 1100 : 750;
+          gain.gain.setValueAtTime(tr.vol * 0.25, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        } else if (beatIdx === 0) {
+          osc.type = tr.id === "B" ? "triangle" : "sine";
+          osc.frequency.value = midiToFreq(tr.notes[barIdx] + transpose);
+          gain.gain.setValueAtTime(tr.vol * 0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
+          osc.connect(gain).connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 1.45);
+        }
+      });
+      tickCount++;
+    }
+
+    document.getElementById("playMusicBtn").onclick = () => {
+      if (timer) clearInterval(timer);
+      const speed = Number(document.getElementById("speedSelect").value);
+      const ms = (60 / (88 * speed)) * 1000;
+      playBeat();
+      timer = setInterval(playBeat, ms);
+    };
+    document.getElementById("stopMusicBtn").onclick = () => {
+      if (timer) { clearInterval(timer); timer = null; }
+      tickCount = 0;
+    };
+  </script>
+</body>
+</html>

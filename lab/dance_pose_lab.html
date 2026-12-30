@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🧪 測試功能｜OpenStage 舞蹈動作比對與紅綠骨骼 Highlight 實驗室</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 20px; background: #0b1120; color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", sans-serif;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 16px; }
+    .beta-banner {
+      background: rgba(245, 158, 11, 0.14); border: 1.5px solid #f59e0b;
+      border-radius: 12px; padding: 12px 16px; color: #fde68a; font-size: 13.5px; line-height: 1.5;
+    }
+    .card {
+      background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 18px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+    button {
+      border: 0; border-radius: 8px; padding: 9px 14px; font-weight: 700;
+      cursor: pointer; background: #3b82f6; color: #fff; font-size: 13px;
+    }
+    button.secondary { background: #334155; }
+    button.emerald { background: #059669; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .stage-box {
+      position: relative; background: #020617; border: 1.5px solid #334155;
+      border-radius: 12px; overflow: hidden; aspect-ratio: 16 / 9;
+    }
+    video, canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain;
+    }
+    .timeline-track {
+      position: relative; height: 22px; background: #0f172a; border-radius: 999px;
+      border: 1px solid #334155; margin-top: 10px; cursor: pointer; overflow: hidden;
+    }
+    .timeline-progress {
+      height: 100%; width: 0%; background: rgba(59, 130, 246, 0.35); pointer-events: none;
+    }
+    .issue-dot {
+      position: absolute; top: 3px; width: 14px; height: 14px; border-radius: 50%;
+      background: #ef4444; border: 2px solid #fff; transform: translateX(-50%); cursor: pointer;
+    }
+    .score-pill {
+      display: inline-block; padding: 4px 12px; border-radius: 999px; font-weight: 800;
+      background: #065f46; color: #a7f3d0; font-size: 13px;
+    }
+    .issue-list {
+      margin-top: 10px; display: grid; gap: 6px; max-height: 170px; overflow-y: auto;
+    }
+    .issue-item {
+      padding: 8px 12px; border-radius: 8px; background: #0f172a; border-left: 4px solid #ef4444;
+      font-size: 13px; cursor: pointer; display: flex; justify-content: space-between;
+    }
+    .issue-item:hover { background: #1e293b; }
+    small { color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="beta-banner">
+      <strong>🧪 測試功能（Experimental / Beta）：舞蹈動作識別與紅綠骨骼 Highlight</strong><br>
+      使用瀏覽器端 MediaPipe Pose 進行單人骨骼提取（影片不上傳雲端），已啟用 <code>visibility &gt; 0.6</code> 置信度過濾與平滑濾波。
+      已知限制：背對轉身、寬鬆長裙／長袍遮擋膝蓋或多人同時入鏡時，被遮擋關節會自動跳過評分以減少誤報。
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+        <h2 style="margin:0;">舞蹈動作比對實驗室（教師標準 🟢 vs 學員偏差 🔴）</h2>
+        <span id="scoreBadge" class="score-pill">尚未分析</span>
+      </div>
+
+      <div class="row">
+        <label>1. 教師示範影片：<input type="file" id="teacherFile" accept="video/*"></label>
+        <label>2. 學員練習影片：<input type="file" id="studentFile" accept="video/*"></label>
+        <button id="analyzeBtn">🔍 提取骨骼並比對（MediaPipe）</button>
+        <button id="demoBtn" class="emerald">▶ 載入內建測試動作（免影片即刻體驗）</button>
+      </div>
+      <small id="statusText" style="display:block;margin-top:8px;">請上傳兩段影片，或點「載入內建測試動作」直接查看紅綠骨骼 Highlight 效果。</small>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3 style="margin:0 0 8px;">教師標準動作（🟢 綠色參考骨骼）</h3>
+        <div class="stage-box">
+          <video id="teacherVideo" muted playsinline></video>
+          <canvas id="teacherCanvas"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <h3 style="margin:0 0 8px;">學員動作 ＋ 紅綠疊加 Highlight（🔴 偏差關節標紅）</h3>
+        <div class="stage-box">
+          <video id="studentVideo" muted playsinline></video>
+          <canvas id="studentCanvas"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <div class="row" style="margin:0;">
+          <button id="playPauseBtn">▶ 播放／暫停</button>
+          <button id="slowBtn" class="secondary">0.5x 慢速檢視</button>
+          <span id="timeLabel" style="font-weight:700;color:#fbbf24;">0.0s / 0.0s</span>
+        </div>
+        <div id="liveAdvice" style="font-weight:700;color:#fca5a5;">—</div>
+      </div>
+
+      <div class="timeline-track" id="timelineTrack" title="點擊跳轉時間軸；紅點為動作偏差處">
+        <div class="timeline-progress" id="timelineProgress"></div>
+        <div id="issueDots"></div>
+      </div>
+
+      <div class="issue-list" id="issueList"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    const POSE_CONNECTIONS = [
+      [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
+      [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]
+    ];
+    const ANGLE_TRIPLETS = [
+      { name: "左肘", a: 11, b: 13, c: 15 },
+      { name: "右肘", a: 12, b: 14, c: 16 },
+      { name: "左肩", a: 23, b: 11, c: 13 },
+      { name: "右肩", a: 24, b: 12, c: 14 },
+      { name: "左膝", a: 23, b: 25, c: 27 },
+      { name: "右膝", a: 24, b: 26, c: 28 }
+    ];
+
+    const el = (id) => document.getElementById(id);
+    let teacherFrames = [];
+    let studentFrames = [];
+    let issueEvents = [];
+    let durationSec = 0;
+    let curTime = 0;
+    let playing = false;
+    let playbackRate = 1.0;
+    let rafId = null;
+    let lastTick = 0;
+    let usingSynthetic = false;
+
+    function calcAngle(a, b, c) {
+      if (!a || !b || !c) return null;
+      if ((a.visibility ?? 1) < 0.6 || (b.visibility ?? 1) < 0.6 || (c.visibility ?? 1) < 0.6) return null;
+      const ba = { x: a.x - b.x, y: a.y - b.y };
+      const bc = { x: c.x - b.x, y: c.y - b.y };
+      const dot = ba.x * bc.x + ba.y * bc.y;
+      const mag = Math.hypot(ba.x, ba.y) * Math.hypot(bc.x, bc.y);
+      if (mag < 1e-5) return null;
+      return (Math.acos(Math.max(-1, Math.min(1, dot / mag))) * 180) / Math.PI;
+    }
+
+    function smoothFrames(frames, alpha = 0.55) {
+      if (!frames.length) return frames;
+      const out = [frames[0]];
+      for (let i = 1; i < frames.length; i++) {
+        const prev = out[i - 1].lms;
+        const cur = frames[i].lms;
+        out.push({
+          t: frames[i].t,
+          lms: cur.map((p, idx) => ({
+            x: alpha * p.x + (1 - alpha) * prev[idx].x,
+            y: alpha * p.y + (1 - alpha) * prev[idx].y,
+            visibility: p.visibility ?? 1
+          }))
+        });
+      }
+      return out;
+    }
+
+    function comparePoses(tFrames, sFrames) {
+      const issues = [];
+      let validChecks = 0;
+      let totalErr = 0;
+      for (let i = 0; i < Math.min(tFrames.length, sFrames.length); i++) {
+        const tf = tFrames[i];
+        const sf = sFrames[i];
+        const badJoints = new Set();
+        const msgs = [];
+        for (const tr of ANGLE_TRIPLETS) {
+          const ta = calcAngle(tf.lms[tr.a], tf.lms[tr.b], tf.lms[tr.c]);
+          const sa = calcAngle(sf.lms[tr.a], sf.lms[tr.b], sf.lms[tr.c]);
+          if (ta === null || sa === null) continue;
+          const diff = Math.abs(ta - sa);
+          validChecks++;
+          totalErr += diff;
+          if (diff > 22) {
+            badJoints.add(tr.b);
+            msgs.push(`${tr.name}偏差 ${Math.round(diff)}°`);
+          }
+        }
+        sf.badJoints = badJoints;
+        sf.advice = msgs.length ? msgs.join(" · ") : "✅ 動作標準";
+        if (msgs.length && (!issues.length || sf.t - issues[issues.length - 1].t >= 0.8)) {
+          issues.push({ t: sf.t, msg: sf.advice });
+        }
+      }
+      const avgErr = validChecks ? totalErr / validChecks : 0;
+      const score = Math.max(0, Math.min(100, Math.round(100 - avgErr * 1.4)));
+      return { score, issues };
+    }
+
+    function drawSkeleton(ctx, lms, color, dashed = false, badJoints = null) {
+      const w = ctx.canvas.width;
+      const h = ctx.canvas.height;
+      ctx.save();
+      ctx.lineWidth = dashed ? 3 : 4;
+      ctx.setLineDash(dashed ? [6, 5] : []);
+      for (const [i, j] of POSE_CONNECTIONS) {
+        const p1 = lms[i], p2 = lms[j];
+        if (!p1 || !p2 || (p1.visibility ?? 1) < 0.6 || (p2.visibility ?? 1) < 0.6) continue;
+        const isBad = badJoints && (badJoints.has(i) || badJoints.has(j));
+        ctx.strokeStyle = isBad ? "#ef4444" : color;
+        ctx.beginPath();
+        ctx.moveTo(p1.x * w, p1.y * h);
+        ctx.lineTo(p2.x * w, p2.y * h);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      for (const idx of [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) {
+        const p = lms[idx];
+        if (!p || (p.visibility ?? 1) < 0.6) continue;
+        ctx.fillStyle = badJoints && badJoints.has(idx) ? "#ef4444" : color;
+        ctx.beginPath();
+        ctx.arc(p.x * w, p.y * h, badJoints && badJoints.has(idx) ? 7 : 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function renderAtTime(t) {
+      curTime = Math.max(0, Math.min(durationSec, t));
+      el("timeLabel").textContent = `${curTime.toFixed(1)}s / ${durationSec.toFixed(1)}s`;
+      el("timelineProgress").style.width = durationSec ? `${(curTime / durationSec) * 100}%` : "0%";
+
+      const tf = teacherFrames.find((f) => f.t >= curTime) || teacherFrames[teacherFrames.length - 1];
+      const sf = studentFrames.find((f) => f.t >= curTime) || studentFrames[studentFrames.length - 1];
+      if (!tf || !sf) return;
+
+      const tCtx = el("teacherCanvas").getContext("2d");
+      const sCtx = el("studentCanvas").getContext("2d");
+      [tCtx, sCtx].forEach((c) => {
+        c.canvas.width = 640; c.canvas.height = 360;
+        c.clearRect(0, 0, 640, 360);
+      });
+
+      drawSkeleton(tCtx, tf.lms, "#22c55e", false);
+      // Ghost overlay: green dashed teacher + red/blue student
+      drawSkeleton(sCtx, tf.lms, "rgba(34, 197, 94, 0.7)", true);
+      drawSkeleton(sCtx, sf.lms, "#38bdf8", false, sf.badJoints);
+      el("liveAdvice").textContent = sf.advice || "—";
+      el("liveAdvice").style.color = sf.badJoints && sf.badJoints.size ? "#fca5a5" : "#6ee7b7";
+    }
+
+    function renderIssues(score, issues) {
+      issueEvents = issues;
+      el("scoreBadge").textContent = `動作匹配度：${score} 分`;
+      el("issueDots").innerHTML = issues.map((it) => `
+        <div class="issue-dot" style="left:${(it.t / durationSec) * 100}%" title="${it.t.toFixed(1)}s: ${it.msg}" data-t="${it.t}"></div>
+      `).join("");
+      el("issueList").innerHTML = issues.length
+        ? issues.map((it) => `
+            <div class="issue-item" data-t="${it.t}">
+              <span>🔴 <strong>${it.t.toFixed(1)}s</strong> — ${it.msg}</span>
+              <span style="color:#93c5fd;">跳轉 ↗</span>
+            </div>`).join("")
+        : "<small>✅ 全程未偵測到明顯動作偏差！</small>";
+
+      document.querySelectorAll("[data-t]").forEach((node) => {
+        node.onclick = (e) => {
+          e.stopPropagation();
+          const targetT = Number(node.dataset.t);
+          if (!usingSynthetic) {
+            el("teacherVideo").currentTime = targetT;
+            el("studentVideo").currentTime = targetT;
+          }
+          renderAtTime(targetT);
+        };
+      });
+    }
+
+    function buildSyntheticPose(t, armError = 0, kneeError = 0) {
+      const wave = Math.sin(t * 2.2);
+      const lms = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, visibility: 0.95 }));
+      lms[11] = { x: 0.44, y: 0.34, visibility: 0.98 };
+      lms[12] = { x: 0.56, y: 0.34, visibility: 0.98 };
+      lms[13] = { x: 0.36, y: 0.34 - 0.12 * wave + armError, visibility: 0.96 };
+      lms[15] = { x: 0.28, y: 0.28 - 0.16 * wave + armError * 1.4, visibility: 0.96 };
+      lms[14] = { x: 0.64, y: 0.34 - 0.12 * wave, visibility: 0.96 };
+      lms[16] = { x: 0.72, y: 0.28 - 0.16 * wave, visibility: 0.96 };
+      lms[23] = { x: 0.46, y: 0.58, visibility: 0.97 };
+      lms[24] = { x: 0.54, y: 0.58, visibility: 0.97 };
+      lms[25] = { x: 0.44, y: 0.74, visibility: 0.95 };
+      lms[27] = { x: 0.43, y: 0.90, visibility: 0.94 };
+      lms[26] = { x: 0.56 + kneeError, y: 0.74, visibility: 0.95 };
+      lms[28] = { x: 0.57, y: 0.90, visibility: 0.94 };
+      return lms;
+    }
+
+    el("demoBtn").onclick = () => {
+      usingSynthetic = true;
+      durationSec = 8.0;
+      teacherFrames = [];
+      studentFrames = [];
+      for (let t = 0; t <= durationSec; t += 0.1) {
+        teacherFrames.push({ t, lms: buildSyntheticPose(t, 0, 0) });
+        const errArm = (t >= 2.0 && t <= 3.5) ? 0.14 : 0;
+        const errKnee = (t >= 5.2 && t <= 6.6) ? 0.09 : 0;
+        studentFrames.push({ t, lms: buildSyntheticPose(t, errArm, errKnee) });
+      }
+      teacherFrames = smoothFrames(teacherFrames);
+      studentFrames = smoothFrames(studentFrames);
+      const { score, issues } = comparePoses(teacherFrames, studentFrames);
+      renderIssues(score, issues);
+      renderAtTime(2.4);
+      el("statusText").textContent = "✅ 已載入內建 8 秒測試動作（2.0s–3.5s 左臂偏差、5.2s–6.6s 右膝偏差），可點擊播放或紅點跳轉。";
+    };
+
+    async function extractVideoPoses(videoEl, file, landmarker) {
+      videoEl.src = URL.createObjectURL(file);
+      await new Promise((res) => (videoEl.onloadedmetadata = res));
+      const frames = [];
+      const dur = Math.min(videoEl.duration, 20);
+      for (let t = 0; t <= dur; t += 0.15) {
+        videoEl.currentTime = t;
+        await new Promise((res) => (videoEl.onseeked = res));
+        const resPose = landmarker.detectForVideo(videoEl, Math.round(t * 1000));
+        if (resPose.landmarks && resPose.landmarks[0]) {
+          frames.push({ t, lms: resPose.landmarks[0] });
+        }
+      }
+      return { frames: smoothFrames(frames), dur };
+    }
+
+    el("analyzeBtn").onclick = async () => {
+      const tf = el("teacherFile").files[0];
+      const sf = el("studentFile").files[0];
+      if (!tf || !sf) {
+        el("statusText").textContent = "⚠️ 請先選擇教師與學員兩段影片，或點「載入內建測試動作」。";
+        return;
+      }
+      usingSynthetic = false;
+      el("statusText").textContent = "⏳ 正在載入 MediaPipe Pose 模型並分析影片（本機運算，不上傳伺服器）…";
+      try {
+        const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
+        const fileset = await vision.FilesetResolver.forVisionTasks(
+          "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+        );
+        const landmarker = await vision.PoseLandmarker.createFromOptions(fileset, {
+          baseOptions: {
+            modelAssetPath: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task"
+          },
+          runningMode: "VIDEO",
+          numPoses: 1
+        });
+        const tOut = await extractVideoPoses(el("teacherVideo"), tf, landmarker);
+        const sOut = await extractVideoPoses(el("studentVideo"), sf, landmarker);
+        teacherFrames = tOut.frames;
+        studentFrames = sOut.frames;
+        durationSec = Math.min(tOut.dur, sOut.dur);
+        const { score, issues } = comparePoses(teacherFrames, studentFrames);
+        renderIssues(score, issues);
+        renderAtTime(0);
+        el("statusText").textContent = `✅ MediaPipe 分析完成（共比對 ${teacherFrames.length} 幀）。`;
+      } catch (err) {
+        el("statusText").textContent = `❌ 無法載入 MediaPipe 線上模型（${err.message}），請改用「載入內建測試動作」或檢查網路。`;
+      }
+    };
+
+    function loop(now) {
+      if (!playing) return;
+      if (!lastTick) lastTick = now;
+      const dt = ((now - lastTick) / 1000) * playbackRate;
+      lastTick = now;
+      let nextT = curTime + dt;
+      if (nextT > durationSec) nextT = 0;
+      if (!usingSynthetic) {
+        el("teacherVideo").currentTime = nextT;
+        el("studentVideo").currentTime = nextT;
+      }
+      renderAtTime(nextT);
+      rafId = requestAnimationFrame(loop);
+    }
+
+    el("playPauseBtn").onclick = () => {
+      if (!teacherFrames.length) return;
+      playing = !playing;
+      lastTick = 0;
+      if (playing) rafId = requestAnimationFrame(loop);
+      else if (rafId) cancelAnimationFrame(rafId);
+    };
+    el("slowBtn").onclick = () => {
+      playbackRate = playbackRate === 1.0 ? 0.5 : 1.0;
+      el("slowBtn").textContent = playbackRate === 0.5 ? "1.0x 原速" : "0.5x 慢速檢視";
+    };
+    el("timelineTrack").onclick = (e) => {
+      if (!durationSec) return;
+      const rect = e.currentTarget.getBoundingClientRect();
+      const targetT = ((e.clientX - rect.left) / rect.width) * durationSec;
+      if (!usingSynthetic) {
+        el("teacherVideo").currentTime = targetT;
+        el("studentVideo").currentTime = targetT;
+      }
+      renderAtTime(targetT);
+    };
+  </script>
+</body>
+</html>
