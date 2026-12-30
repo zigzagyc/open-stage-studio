@@ -7,6 +7,27 @@
   const resultSection = document.getElementById("resultSection");
   const notifyBanner = document.getElementById("notifyBanner");
   const promptPreview = document.getElementById("promptPreview");
+  const regionToggleBtn = document.getElementById("regionToggleBtn");
+
+  const urlRegion = new URLSearchParams(location.search).get("region");
+  const isDomesticHost = /\.(edgeone\.app|myqcloud\.com|gitee\.io|aliyuncs\.com)$/i.test(location.hostname);
+  let activeRegion = urlRegion === "cn" || (urlRegion !== "global" && isDomesticHost) ? "cn" : "global";
+
+  function applyRegionProfile(region) {
+    activeRegion = region === "cn" ? "cn" : "global";
+    const isCn = activeRegion === "cn";
+    regionToggleBtn.textContent = isCn ? "🇨🇳 中國大陸版 (免翻牆)" : "🌏 海外預設 (Global)";
+    document.getElementById("storageBackend").value = isCn ? "gitee" : "google-drive";
+    document.getElementById("aiPlatform").value = isCn ? "deepseek" : "antigravity";
+    document.getElementById("pubHelp").textContent = isCn
+      ? "例：https://your-org.edgeone.app/（騰訊雲 EdgeOne Pages 免翻牆網址，可留空）"
+      : "例：https://your-org.github.io/stage/（若尚未建置可留空）";
+  }
+
+  regionToggleBtn.addEventListener("click", () => {
+    applyRegionProfile(activeRegion === "cn" ? "global" : "cn");
+  });
+  applyRegionProfile(activeRegion);
 
   let generatedFiles = null;
 
@@ -128,6 +149,8 @@
       client_doc_id: docId,
       ai_platform: values.aiPlatform,
       ai_runtime: "client_owned_ai_subscription",
+      region: activeRegion,
+      no_overseas_cdn: activeRegion === "cn",
       published_url: values.publishedUrl,
       modules: values.modules,
       author_email: AUTHOR_EMAIL,
@@ -145,7 +168,7 @@
 3. 請依序執行 \`stage-rehearsal-builder\` 流程：
    - \`validate\`
    - \`synth-audio\` ＋ \`trim-audio\`（大陸 \`zh-CN\` 聲線 \`tts_text\` 使用標準簡體校正多音字與自然斷句、畫面字幕維持繁體，並保持各角色聲線區隔）
-   - \`build-stage\`（產生 \`index.html\` 與 \`prompter.html\`：含電腦版雙屏演講者模式〔一屏全屏投影＋一屏演講者控台，支援 \`B\` 鍵一鍵黑屏、全劇清單跳轉與 \`S\` 鍵 0 毫秒即時開關大屏字幕〕、單屏／手機純淨全隱藏演出模式〔單擊下一步、雙擊螢幕或 \`C\` 鍵喚醒精簡 6 鍵控制列〕、手機無縫解鎖與開聲控制 \`M\` 鍵、零重疊動態安全分區、鎖定房號單主控＋全觀察者模式、演員多劇分頁與繁簡體即時大字提詞）
+   - \`build-stage\`（產生 \`index.html\` 與 \`prompter.html\`：含電腦版雙屏演講者模式〔一屏全屏投影＋一屏演講者控台，支援 \`B\` 鍵一鍵黑屏、全劇清單跳轉與 \`S\` 鍵 0 毫秒即時開關大屏字幕〕、單屏／手機純淨全隱藏演出模式〔單擊下一步、雙擊螢幕或 \`C\` 鍵喚醒精簡 6 鍵控制列〕、手機無縫解鎖與開聲控制 \`M\` 鍵、零重疊動態安全分區、鎖定房號單主控＋全觀察者模式、演員多劇分頁與繁簡體即時大字提詞${activeRegion === "cn" ? "；**中國大陸模式：所有 JS/字體套件必須內嵌至 `./vendor/`，嚴禁依賴海外 CDN**" : ""}）
    - \`build-docs\` ＋ \`build-actor-scripts\`（為每位演員產生每幕 1–2 頁的 A5 手機大字專屬腳本）
    - \`build-pptx\`（16:9 舞台投影簡報）${values.modules.length ? `\n   - 啟用進階模組：\`${values.modules.join("`, `")}\`（依 \`MODULE_SPEC.md\` 掛載至 \`play_manifest.json\`）` : ""}
 4. 完成後請輸出檔案清單與線上網址。
