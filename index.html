@@ -124,6 +124,31 @@
           </div>
         </fieldset>
 
+        <fieldset>
+          <legend>進階舞台與音樂生產模組（選填，可多選）</legend>
+          <span class="hint">簡單短劇可全部不勾選；大型演出、詩班或樂團合演可勾選所需模組（共 6 大標準模組）：</span>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin-top:8px;">
+            <label style="display:flex;gap:8px;align-items:center;font-weight:500;">
+              <input type="checkbox" name="stageModules" value="props-stagehand-crew"> 📦 道具擺放與場務調度
+            </label>
+            <label style="display:flex;gap:8px;align-items:center;font-weight:500;">
+              <input type="checkbox" name="stageModules" value="choir-satb-practice"> 🎶 合唱設計與 SATB 分部練唱
+            </label>
+            <label style="display:flex;gap:8px;align-items:center;font-weight:500;">
+              <input type="checkbox" name="stageModules" value="music-arrangement-band"> 🎹 音樂編排與樂隊演奏訓練
+            </label>
+            <label style="display:flex;gap:8px;align-items:center;font-weight:500;">
+              <input type="checkbox" name="stageModules" value="stage-scenography"> 🏛️ 複雜舞台變動與舞美設計
+            </label>
+            <label style="display:flex;gap:8px;align-items:center;font-weight:500;">
+              <input type="checkbox" name="stageModules" value="actor-blocking-trainer"> 🚶 演員走位與編舞訓練
+            </label>
+            <label style="display:flex;gap:8px;align-items:center;font-weight:500;">
+              <input type="checkbox" name="stageModules" value="lighting-cue-master"> 💡 燈光設計與 Cue 表同步
+            </label>
+          </div>
+        </fieldset>
+
         <div class="actions">
           <button type="submit" id="submitBtn" class="btn-primary">
             🚀 立即產生自助啟動套件（免費・免簽協議）

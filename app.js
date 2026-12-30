@@ -129,6 +129,7 @@
       ai_platform: values.aiPlatform,
       ai_runtime: "client_owned_ai_subscription",
       published_url: values.publishedUrl,
+      modules: values.modules,
       author_email: AUTHOR_EMAIL,
       non_commercial_only: true,
       unrestricted_free_for_nonprofit: true,
@@ -146,7 +147,7 @@
    - \`synth-audio\` ＋ \`trim-audio\`（大陸 \`zh-CN\` 聲線 \`tts_text\` 使用標準簡體校正多音字與自然斷句、畫面字幕維持繁體，並保持各角色聲線區隔）
    - \`build-stage\`（產生 \`index.html\` 與 \`prompter.html\`：含電腦版雙屏演講者模式〔一屏全屏投影＋一屏演講者控台，支援 \`B\` 鍵一鍵黑屏、全劇清單跳轉與 \`S\` 鍵 0 毫秒即時開關大屏字幕〕、單屏／手機純淨全隱藏演出模式〔單擊下一步、雙擊螢幕或 \`C\` 鍵喚醒精簡 6 鍵控制列〕、手機無縫解鎖與開聲控制 \`M\` 鍵、零重疊動態安全分區、鎖定房號單主控＋全觀察者模式、演員多劇分頁與繁簡體即時大字提詞）
    - \`build-docs\` ＋ \`build-actor-scripts\`（為每位演員產生每幕 1–2 頁的 A5 手機大字專屬腳本）
-   - \`build-pptx\`（16:9 舞台投影簡報）
+   - \`build-pptx\`（16:9 舞台投影簡報）${values.modules.length ? `\n   - 啟用進階模組：\`${values.modules.join("`, `")}\`（依 \`MODULE_SPEC.md\` 掛載至 \`play_manifest.json\`）` : ""}
 4. 完成後請輸出檔案清單與線上網址。
 `;
 
@@ -194,7 +195,8 @@
       storageBackend: document.getElementById("storageBackend").value,
       scriptSource: document.getElementById("scriptSource").value.trim(),
       aiPlatform: document.getElementById("aiPlatform").value,
-      publishedUrl: document.getElementById("publishedUrl").value.trim()
+      publishedUrl: document.getElementById("publishedUrl").value.trim(),
+      modules: [...form.querySelectorAll('input[name="stageModules"]:checked')].map((cb) => cb.value)
     };
 
     generatedFiles = buildKitFiles(values);
